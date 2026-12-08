@@ -2,8 +2,10 @@
 package com.shiftsync.controller;
 
 import com.shiftsync.dto.CreateHandoverRequest;
+import com.shiftsync.dto.HandoverAnalysisResponse;
 import com.shiftsync.model.Handover;
 import com.shiftsync.repository.HandoverRepository;
+import com.shiftsync.service.GeminiAnalysisService;
 
 import jakarta.validation.Valid;
 
@@ -19,9 +21,30 @@ import java.util.Locale;
 public class HandoverController {
 
     private final HandoverRepository repository;
+    private final GeminiAnalysisService geminiAnalysisService;
 
-    public HandoverController(HandoverRepository repository) {
+    public HandoverController(
+            HandoverRepository repository,
+            GeminiAnalysisService geminiAnalysisService) {
+
         this.repository = repository;
+        this.geminiAnalysisService = geminiAnalysisService;
+    }
+
+    // AI HANDOVER ANALYSIS
+    @PostMapping("/analyze")
+    public HandoverAnalysisResponse analyzeHandover(
+            @Valid @RequestBody CreateHandoverRequest request) {
+
+        try {
+            return geminiAnalysisService.analyze(request);
+
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    ex.getMessage()
+            );
+        }
     }
 
     // CREATE HANDOVER
@@ -56,16 +79,13 @@ public class HandoverController {
         return repository.findByStatusOrderByCreatedAtDesc("PENDING");
     }
 
-
     // GET ALL UNRESOLVED HANDOVERS
     @GetMapping("/unresolved")
     public List<Handover> getUnresolvedHandovers() {
-
         return repository.findByStatusInOrderByCreatedAtDesc(
-            List.of("PENDING", "ACKNOWLEDGED", "IN_PROGRESS")
+                List.of("PENDING", "ACKNOWLEDGED", "IN_PROGRESS")
         );
     }
-
 
     // ACKNOWLEDGE HANDOVER
     @PatchMapping("/{id}/acknowledge")
@@ -74,8 +94,8 @@ public class HandoverController {
         Handover handover = getHandover(id);
 
         validateTransition(
-            handover.getStatus(),
-            "ACKNOWLEDGED"
+                handover.getStatus(),
+                "ACKNOWLEDGED"
         );
 
         handover.setStatus("ACKNOWLEDGED");
@@ -89,13 +109,14 @@ public class HandoverController {
             @PathVariable Long id,
             @RequestParam String status) {
 
-        String requestedStatus = status.trim().toUpperCase(Locale.ROOT);
+        String requestedStatus =
+                status.trim().toUpperCase(Locale.ROOT);
 
         Handover handover = getHandover(id);
 
         validateTransition(
-            handover.getStatus(),
-            requestedStatus
+                handover.getStatus(),
+                requestedStatus
         );
 
         handover.setStatus(requestedStatus);
@@ -110,8 +131,8 @@ public class HandoverController {
 
         if (currentStatus == null) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Current status is missing"
+                    HttpStatus.BAD_REQUEST,
+                    "Current status is missing"
             );
         }
 
@@ -119,22 +140,22 @@ public class HandoverController {
                 currentStatus.toUpperCase(Locale.ROOT)) {
 
             case "PENDING" ->
-                requestedStatus.equals("ACKNOWLEDGED");
+                    requestedStatus.equals("ACKNOWLEDGED");
 
             case "ACKNOWLEDGED" ->
-                requestedStatus.equals("IN_PROGRESS");
+                    requestedStatus.equals("IN_PROGRESS");
 
             case "IN_PROGRESS" ->
-                requestedStatus.equals("RESOLVED");
+                    requestedStatus.equals("RESOLVED");
 
             default -> false;
         };
 
         if (!validTransition) {
             throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "Invalid status transition: "
-                    + currentStatus + " to " + requestedStatus
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid status transition: "
+                            + currentStatus + " to " + requestedStatus
             );
         }
     }
@@ -143,10 +164,10 @@ public class HandoverController {
     private Handover getHandover(Long id) {
 
         return repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Handover not found"
-            ));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Handover not found"
+                ));
     }
 
     // AUTOMATIC PRIORITY CLASSIFICATION
@@ -160,27 +181,27 @@ public class HandoverController {
 
         // CRITICAL PRIORITY
         if (text.contains("fire") ||
-            text.contains("smoke") ||
-            text.contains("sparking") ||
-            text.contains("gas leak")) {
+                text.contains("smoke") ||
+                text.contains("sparking") ||
+                text.contains("gas leak")) {
 
             return "CRITICAL";
         }
 
         // HIGH PRIORITY
         if (text.contains("overheating") ||
-            text.contains("leak") ||
-            text.contains("breakdown") ||
-            text.contains("pressure") ||
-            text.contains("stopped")) {
+                text.contains("leak") ||
+                text.contains("breakdown") ||
+                text.contains("pressure") ||
+                text.contains("stopped")) {
 
             return "HIGH";
         }
 
         // MEDIUM PRIORITY
         if (text.contains("noise") ||
-            text.contains("vibration") ||
-            text.contains("maintenance")) {
+                text.contains("vibration") ||
+                text.contains("maintenance")) {
 
             return "MEDIUM";
         }
