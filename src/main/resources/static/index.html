@@ -1,0 +1,523 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShiftSync | Industrial Handover</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: #f3f5f9;
+            font-family: Arial, sans-serif;
+            color: #172033;
+        }
+
+        .sidebar {
+            width: 230px;
+            height: 100vh;
+            position: fixed;
+            background: #172033;
+            color: white;
+            padding: 25px 18px;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 45px;
+        }
+
+        .nav-item {
+            padding: 13px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+            cursor: pointer;
+        }
+
+        .nav-item.active, .nav-item:hover {
+            background: #334155;
+            color: white;
+        }
+
+        .main {
+            margin-left: 230px;
+            padding: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #00000008;
+            height: 100%;
+        }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: bold;
+        }
+
+        .panel {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-top: 25px;
+            box-shadow: 0 2px 10px #00000008;
+        }
+
+        .priority {
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .CRITICAL { color: #dc2626; }
+        .HIGH { color: #ea580c; }
+        .MEDIUM { color: #ca8a04; }
+        .LOW { color: #16a34a; }
+
+        .status {
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #e2e8f0;
+            display: inline-block;
+        }
+
+        .form-control, .form-select {
+            padding: 11px;
+        }
+
+        @media(max-width: 768px) {
+            .sidebar {
+                width: 65px;
+                padding: 15px 8px;
+            }
+
+            .brand { font-size: 0; }
+            .nav-item { font-size: 0; }
+            .main {
+                margin-left: 65px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="brand">ShiftSync</div>
+    <div class="nav-item active" onclick="window.scrollTo(0,0)">▦ Dashboard</div>
+    <div class="nav-item" onclick="showForm()">＋ New Handover</div>
+    <div class="nav-item" onclick="document.getElementById('handoverPanel').scrollIntoView()">☷ All Handovers</div>
+</aside>
+
+<main class="main">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold">Industrial Dashboard</h2>
+            <p class="text-secondary">Shift handover and issue monitoring</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="showForm()">
+            + Create Handover
+        </button>
+    </div>
+
+    <!-- DASHBOARD STATISTICS -->
+
+    <div class="row g-3 mt-3">
+
+        <div class="col-md col-6">
+            <div class="stat-card">
+                <p class="text-secondary mb-1">Total Handovers</p>
+                <div class="stat-number" id="total">0</div>
+            </div>
+        </div>
+
+        <div class="col-md col-6">
+            <div class="stat-card">
+                <p class="text-secondary mb-1">Pending</p>
+                <div class="stat-number text-warning" id="pending">0</div>
+            </div>
+        </div>
+
+        <div class="col-md col-6">
+            <div class="stat-card">
+                <p class="text-secondary mb-1">In Progress</p>
+                <div class="stat-number text-primary" id="inProgress">0</div>
+            </div>
+        </div>
+
+        <div class="col-md col-6">
+            <div class="stat-card">
+                <p class="text-secondary mb-1">Critical</p>
+                <div class="stat-number text-danger" id="critical">0</div>
+            </div>
+        </div>
+
+        <div class="col-md col-6">
+            <div class="stat-card">
+                <p class="text-secondary mb-1">Resolved</p>
+                <div class="stat-number text-success" id="resolved">0</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CREATE HANDOVER FORM -->
+
+    <section class="panel" id="formPanel" style="display:none;">
+        <h4 class="fw-bold mb-3">Create New Handover</h4>
+
+        <form id="handoverForm">
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">Outgoing Shift</label>
+                    <input class="form-control" id="outgoing" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Incoming Shift</label>
+                    <input class="form-control" id="incoming" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Department</label>
+                    <input class="form-control" id="department" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Equipment</label>
+                    <input class="form-control" id="equipment" required>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Work Notes / Issues</label>
+                    <textarea class="form-control" id="notes" rows="4" required></textarea>
+                </div>
+
+                <div class="col-12">
+                    <button class="btn btn-primary" type="submit">
+                        Submit Handover
+                    </button>
+
+                    <button class="btn btn-light" type="button" onclick="hideForm()">
+                        Cancel
+                    </button>
+                </div>
+
+            </div>
+        </form>
+
+        <p id="message" class="mt-3"></p>
+    </section>
+
+    <!-- HANDOVER TABLE -->
+
+    <section class="panel" id="handoverPanel">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="fw-bold">Recent Handovers</h4>
+
+            <button class="btn btn-outline-primary btn-sm" onclick="loadHandovers()">
+                Refresh
+            </button>
+        </div>
+
+        <!-- FILTERS -->
+
+        <div class="row g-3 mt-2">
+
+            <div class="col-md-6">
+                <label class="form-label">Filter by Status</label>
+                <select class="form-select" id="statusFilter" onchange="loadHandovers()">
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="ACKNOWLEDGED">Acknowledged</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Filter by Priority</label>
+                <select class="form-select" id="priorityFilter" onchange="loadHandovers()">
+                    <option value="ALL">All Priorities</option>
+                    <option value="CRITICAL">Critical</option>
+                    <option value="HIGH">High</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="LOW">Low</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="table-responsive mt-3">
+
+            <table class="table align-middle">
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Equipment</th>
+                        <th>Department</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="handoverTable"></tbody>
+
+            </table>
+
+        </div>
+
+        <p id="emptyMessage" class="text-secondary text-center mt-3" style="display:none;">
+            No handovers match the selected filters.
+        </p>
+
+    </section>
+
+</main>
+
+<script>
+
+    const API = "/api/handovers";
+
+    function showForm() {
+        document.getElementById("formPanel").style.display = "block";
+        document.getElementById("formPanel").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function hideForm() {
+        document.getElementById("formPanel").style.display = "none";
+    }
+
+    async function loadHandovers() {
+
+        try {
+
+            const response = await fetch(API);
+
+            if (!response.ok) {
+                throw new Error("Unable to load handovers");
+            }
+
+            const data = await response.json();
+
+            // UPDATE DASHBOARD COUNTS
+
+            document.getElementById("total").textContent = data.length;
+
+            document.getElementById("pending").textContent =
+                data.filter(h => h.status === "PENDING").length;
+
+            document.getElementById("inProgress").textContent =
+                data.filter(h => h.status === "IN_PROGRESS").length;
+
+            document.getElementById("critical").textContent =
+                data.filter(h => h.priority === "CRITICAL").length;
+
+            document.getElementById("resolved").textContent =
+                data.filter(h => h.status === "RESOLVED").length;
+
+            // APPLY FILTERS
+
+            const selectedStatus =
+                document.getElementById("statusFilter").value;
+
+            const selectedPriority =
+                document.getElementById("priorityFilter").value;
+
+            const filteredData = data.filter(h => {
+
+                const statusMatch =
+                    selectedStatus === "ALL" || h.status === selectedStatus;
+
+                const priorityMatch =
+                    selectedPriority === "ALL" || h.priority === selectedPriority;
+
+                return statusMatch && priorityMatch;
+
+            });
+
+            // DISPLAY TABLE
+
+            const table = document.getElementById("handoverTable");
+            table.innerHTML = "";
+
+            document.getElementById("emptyMessage").style.display =
+                filteredData.length === 0 ? "block" : "none";
+
+            filteredData.forEach(h => {
+
+                const row = document.createElement("tr");
+
+                const addCell = (value, className = "") => {
+
+                    const cell = document.createElement("td");
+
+                    cell.textContent = value;
+
+                    if (className) {
+                        cell.className = className;
+                    }
+
+                    row.appendChild(cell);
+                };
+
+                addCell("#" + h.id);
+                addCell(h.equipment);
+                addCell(h.department);
+                addCell(h.priority, "priority " + h.priority);
+                addCell(h.status, "status");
+
+                const actionCell = document.createElement("td");
+
+                if (h.status !== "RESOLVED") {
+
+                    const button = document.createElement("button");
+
+                    button.className = "btn btn-sm btn-outline-primary";
+
+                    button.textContent =
+                        h.status === "PENDING" ? "Acknowledge" :
+                        h.status === "ACKNOWLEDGED" ? "Start" : "Resolve";
+
+                    button.onclick = () => updateHandover(h);
+
+                    actionCell.appendChild(button);
+
+                } else {
+
+                    actionCell.textContent = "Completed";
+
+                }
+
+                row.appendChild(actionCell);
+                table.appendChild(row);
+
+            });
+
+        } catch (error) {
+
+            console.error(error);
+            alert("Could not load handovers. Please refresh the page.");
+
+        }
+
+    }
+
+    // UPDATE HANDOVER STATUS
+
+    async function updateHandover(h) {
+
+        try {
+
+            let response;
+
+            if (h.status === "PENDING") {
+
+                response = await fetch(`${API}/${h.id}/acknowledge`, {
+                    method: "PATCH"
+                });
+
+            } else {
+
+                const nextStatus =
+                    h.status === "ACKNOWLEDGED" ? "IN_PROGRESS" : "RESOLVED";
+
+                response = await fetch(
+                    `${API}/${h.id}/status?status=${nextStatus}`,
+                    { method: "PATCH" }
+                );
+
+            }
+
+            if (!response.ok) {
+                throw new Error("Status update failed");
+            }
+
+            await loadHandovers();
+
+        } catch (error) {
+
+            console.error(error);
+            alert("Unable to update handover.");
+
+        }
+
+    }
+
+    // CREATE NEW HANDOVER
+
+    document.getElementById("handoverForm").addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        const body = {
+
+            outgoingShift: document.getElementById("outgoing").value,
+            incomingShift: document.getElementById("incoming").value,
+            department: document.getElementById("department").value,
+            equipment: document.getElementById("equipment").value,
+            notes: document.getElementById("notes").value
+
+        };
+
+        try {
+
+            const response = await fetch(API, {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(body)
+
+            });
+
+            if (!response.ok) {
+                throw new Error("Submission failed");
+            }
+
+            document.getElementById("handoverForm").reset();
+
+            document.getElementById("message").textContent =
+                "Handover created successfully!";
+
+            await loadHandovers();
+
+        } catch (error) {
+
+            document.getElementById("message").textContent =
+                "Unable to create handover. Please try again.";
+
+            console.error(error);
+
+        }
+
+    });
+
+    // INITIAL LOAD
+
+    loadHandovers();
+
+</script>
+
+</body>
+</html>
